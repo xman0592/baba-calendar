@@ -24,6 +24,8 @@ def main():
         page.goto(BASE)
         page.wait_for_timeout(500)
         shot(page, "01_home")
+        import datetime
+        TOM = (datetime.date.today() + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
 
         # 1. 新增：今天 14:30 重要不紧急 带提醒
         page.click("#btnAdd")
@@ -49,7 +51,7 @@ def main():
         page.click("#btnAdd")
         page.wait_for_timeout(300)
         page.fill("#fTitle", "取快递")
-        page.fill("#fDate", "2026-12-24")
+        page.fill("#fDate", TOM)
         page.click('#quadPick button[data-q="3"]')
         page.click("#btnSave")
         page.wait_for_timeout(300)
@@ -71,7 +73,7 @@ def main():
         assert page.locator("#dayList .task.done").count() == 0
 
         # 5. 选明天看任务
-        page.click('.cal-day[data-date="2026-12-24"]')
+        page.click(f'.cal-day[data-date="{TOM}"]')
         page.wait_for_timeout(200)
         titles = page.eval_on_selector_all("#dayList .task .task-title", "els => els.map(e => e.textContent)")
         assert titles == ["取快递"], titles

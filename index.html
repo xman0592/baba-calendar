@@ -256,14 +256,34 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .quad-pick button.on[data-q="4"] b{color:var(--q4)}
 
 .remind-box{background:#f7f6f2;border-radius:12px;padding:10px 12px;margin-bottom:14px}
-.remind-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.remind-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .switch-row{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600}
 .switch-row input{width:18px;height:18px;accent-color:var(--brand)}
-#fRemindBefore{
+#fRepeat,#setBriefTime{
   border:1.5px solid var(--line);border-radius:10px;padding:5px 8px;
   font-size:12.5px;background:#fff;color:var(--ink2)
 }
+.fld select{
+  width:100%;border:1.5px solid var(--line);border-radius:12px;
+  padding:10px 12px;font-size:15px;background:#faf9f6;outline:none
+}
+.remind-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.remind-chips button{
+  border:1.5px solid var(--line);border-radius:99px;padding:5px 10px;
+  font-size:12.5px;background:#fff;color:var(--ink2)
+}
+.remind-chips button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.remind-chips.off{opacity:.45;pointer-events:none}
 .hint{font-size:12px;color:var(--ink2);margin-top:6px;line-height:1.55}
+.snooze-bar{
+  position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));
+  transform:translate(-50%,12px);width:calc(100% - 32px);max-width:560px;
+  background:#fff;border:1.5px solid var(--brand);border-radius:14px;
+  box-shadow:0 8px 24px rgba(31,78,121,.22);padding:10px 12px;z-index:80;
+  display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:.2s
+}
+.snooze-bar.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.snooze-txt{flex:1;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .sheet-btns{display:flex;gap:8px;margin-top:4px}
 .btn{border-radius:12px;padding:11px 14px;font-size:15px;font-weight:600}
@@ -393,12 +413,19 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   <div class="remind-box">
     <div class="remind-top">
       <label class="switch-row"><input type="checkbox" id="fRemind"><span>⏰ 到点提醒</span></label>
-      <select id="fRemindBefore">
-        <option value="0">准时提醒</option>
-        <option value="10">提前 10 分钟</option>
-        <option value="30">提前 30 分钟</option>
-        <option value="60">提前 1 小时</option>
+      <select id="fRepeat" aria-label="重复">
+        <option value="none">不重复</option>
+        <option value="daily">每天重复</option>
+        <option value="weekly">每周重复</option>
+        <option value="monthly">每月重复</option>
       </select>
+    </div>
+    <div class="remind-chips off" id="remindChips">
+      <button type="button" data-m="1440">提前1天</button>
+      <button type="button" data-m="60">提前1小时</button>
+      <button type="button" data-m="30">提前30分</button>
+      <button type="button" data-m="10">提前10分</button>
+      <button type="button" data-m="0">准时</button>
     </div>
     <p class="hint" id="remindHint"></p>
   </div>
@@ -422,8 +449,18 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   </div>
   <div class="set-row">
     <div>
+      <b>每天早报</b>
+      <p class="hint">每天早上提醒当天要做什么</p>
+    </div>
+    <div class="set-btns">
+      <input type="time" id="setBriefTime" value="08:00" aria-label="早报时间">
+      <label class="switch-row"><input type="checkbox" id="setBriefOn" aria-label="开启每天早报"></label>
+    </div>
+  </div>
+  <div class="set-row">
+    <div>
       <b>测试提醒</b>
-      <p class="hint">看看手机会不会弹出来</p>
+      <p class="hint" id="testRemindHint">看看手机会不会弹出来</p>
     </div>
     <button class="btn small ghost" id="btnTestNotify">试一下</button>
   </div>
@@ -437,14 +474,16 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
       <button class="btn small ghost" id="btnImport">导入</button>
     </div>
   </div>
-  <p class="set-note">
+  <p class="set-note" id="setRemindNote">
     <b>提醒怎么用：</b><br>
-    ① 网页开着（或挂在后台）时，到点的任务会弹系统通知 + 响铃震动；<br>
-    ② 想关掉网页也准时响：编辑一条有时间的任务，点「📅 加入手机日历」，用手机自带日历提醒，最稳。
+    ① 装到手机 APP 里：到点由 App 自己弹通知 + 响铃震动，<b>关掉 App、重启手机也准时响</b>；<br>
+    ② 网页版：网页开着（或挂在后台）才弹，关掉网页请用「📅 加入手机日历」；<br>
+    ③ 提醒弹出来时，可以点「10 分钟后再提醒」。
   </p>
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="snooze-bar" id="snoozeBar"></div>
 <input type="file" id="importFile" accept=".json,application/json" class="hide">
 
 <script>
@@ -462,11 +501,13 @@ const QUADS = {
 const STORE_KEY = 'baba-calendar-v1';
 
 /* ---------- 状态 ---------- */
-let state = { tasks: [] };
+let state = { tasks: [], settings: defaultSettings() };
 let viewYear, viewMonth, selectedDate, lastToday;
 let currentView = 'calendar';
 let editingId = null;
 let selectedQuad = 2;
+let selectedRemindMins = [10];
+function defaultSettings(){ return { dailyBrief:false, dailyBriefTime:'08:00', lastBriefDate:'' }; }
 
 /* ---------- 工具 ---------- */
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -499,11 +540,27 @@ function load(){
     if(raw){
       const d = JSON.parse(raw);
       if(Array.isArray(d.tasks)) state.tasks = d.tasks.map(normalizeTask).filter(Boolean);
+      const s = d.settings || {};
+      state.settings = {
+        dailyBrief: !!s.dailyBrief,
+        dailyBriefTime: /^\d{2}:\d{2}$/.test(s.dailyBriefTime || '') ? s.dailyBriefTime : '08:00',
+        lastBriefDate: s.lastBriefDate || ''
+      };
     }
   }catch(e){}
 }
 function normalizeTask(t){
   if(!t || !t.id || !t.title || !t.date) return null;
+  // v2：一条任务可设多个提醒点（remindMins，单位：提前多少分钟，0=准时）
+  // 兼容老数据：remindBefore → remindMins；notified → fired（已触发过的提醒点）
+  let mins;
+  if(Array.isArray(t.remindMins)) mins = t.remindMins.map(Number).filter(x=>Number.isFinite(x) && x>=0);
+  else mins = [ +t.remindBefore || 0 ];
+  mins = Array.from(new Set(mins)).sort((a,b)=>a-b);
+  const fired = (t.fired && typeof t.fired === 'object') ? Object.assign({}, t.fired) : {};
+  const notified = !!t.notified;
+  if(notified) mins.forEach(m=>{ fired[String(m)] = true; });
+  const repeat = ['daily','weekly','monthly'].includes(t.repeat) ? t.repeat : 'none';
   return {
     id: String(t.id),
     title: String(t.title),
@@ -512,15 +569,19 @@ function normalizeTask(t){
     quadrant: [1,2,3,4].includes(+t.quadrant) ? +t.quadrant : 2,
     note: t.note || '',
     remind: !!t.remind,
-    remindBefore: +t.remindBefore || 0,
+    remindBefore: mins.includes(0) ? 0 : (mins[0] != null ? mins[0] : 0),
+    remindMins: mins,
+    fired,
+    repeat,
+    snoozeAt: +t.snoozeAt || 0,
     done: !!t.done,
-    notified: !!t.notified,
+    notified,
     createdAt: t.createdAt || Date.now()
   };
 }
 function save(){
   try{
-    localStorage.setItem(STORE_KEY, JSON.stringify({version:1, tasks:state.tasks}));
+    localStorage.setItem(STORE_KEY, JSON.stringify({version:2, tasks:state.tasks, settings:state.settings}));
   }catch(e){
     toast('保存失败：手机存储空间可能满了');
   }
@@ -692,21 +753,50 @@ function switchView(name){
 }
 
 /* ---------- 任务操作 ---------- */
+function nextRepeatDate(dateStr, repeat){
+  const d = parseDate(dateStr);
+  if(repeat === 'daily') d.setDate(d.getDate()+1);
+  else if(repeat === 'weekly') d.setDate(d.getDate()+7);
+  else if(repeat === 'monthly'){
+    const day = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth()+1);
+    const last = new Date(d.getFullYear(), d.getMonth()+1, 0).getDate();
+    d.setDate(Math.min(day, last));
+  }
+  return fmtDate(d);
+}
+function resetFired(t){
+  t.fired = {};
+  t.notified = false;
+  t.snoozeAt = 0;
+}
 function toggleDone(id){
   const t = state.tasks.find(x=>x.id===id);
   if(!t) return;
   t.done = !t.done;
-  if(!t.done && t.remind) t.notified = false;
+  if(t.done && t.repeat && t.repeat !== 'none'){
+    const nd = nextRepeatDate(t.date, t.repeat);
+    state.tasks.push({
+      id: uid(), title: t.title, date: nd, time: t.time, quadrant: t.quadrant, note: t.note,
+      remind: t.remind, remindBefore: t.remindBefore, remindMins: (t.remindMins||[]).slice(),
+      fired: {}, repeat: t.repeat, snoozeAt: 0, done: false, notified: false, createdAt: Date.now()
+    });
+    toast('已完成，下次：' + nd.slice(5));
+  }else if(!t.done && t.remind){
+    resetFired(t);
+  }
   save();
   renderAll();
+  scheduleNativeSync();
 }
 function moveTaskToToday(id){
   const t = state.tasks.find(x=>x.id===id);
   if(!t) return;
   t.date = todayStr();
-  t.notified = false;
+  resetFired(t);
   save();
   renderAll();
+  scheduleNativeSync();
   toast('已挪到今天');
 }
 function pickDate(ds){
@@ -762,7 +852,9 @@ function openAdd(dateStr){
   pickQuad(2);
   $('#fNote').value = '';
   $('#fRemind').checked = false;
-  $('#fRemindBefore').value = '10';
+  $('#fRepeat').value = 'none';
+  selectedRemindMins = [10, 0];
+  renderRemindChips();
   $('#btnDel').classList.add('hide');
   $('#btnIcs').classList.add('hide');
   updateRemindHint();
@@ -781,11 +873,23 @@ function openEdit(id){
   pickQuad(t.quadrant);
   $('#fNote').value = t.note || '';
   $('#fRemind').checked = !!t.remind;
-  $('#fRemindBefore').value = String(t.remindBefore || 0);
+  $('#fRepeat').value = t.repeat || 'none';
+  selectedRemindMins = (t.remindMins && t.remindMins.length ? t.remindMins : [t.remindBefore || 0]).slice();
+  renderRemindChips();
   $('#btnDel').classList.remove('hide');
   $('#btnIcs').classList.remove('hide');
   updateRemindHint();
   openOverlay('#taskSheet');
+}
+
+function renderRemindChips(){
+  $$('#remindChips button').forEach(b=>b.classList.toggle('on', selectedRemindMins.includes(+b.dataset.m)));
+  $('#remindChips').classList.toggle('off', !$('#fRemind').checked);
+}
+function toggleRemindChip(m){
+  const i = selectedRemindMins.indexOf(m);
+  if(i >= 0) selectedRemindMins.splice(i, 1); else selectedRemindMins.push(m);
+  renderRemindChips();
 }
 
 function saveTask(){
@@ -801,19 +905,26 @@ function saveTask(){
     return;
   }
   const remind = $('#fRemind').checked && !!time;
-  const remindBefore = parseInt($('#fRemindBefore').value, 10) || 0;
+  const remindMins = remind ? Array.from(new Set(selectedRemindMins)).sort((a,b)=>a-b) : [0];
+  if(remind && !remindMins.length){ toast('至少选一个提醒时间'); return; }
+  const repeat = $('#fRepeat').value || 'none';
 
   if(editingId){
     const t = state.tasks.find(x=>x.id===editingId);
     if(t){
-      if(t.time !== time || t.date !== date || !!t.remind !== remind || (t.remindBefore||0) !== remindBefore) t.notified = false;
+      const changedRemind = t.time !== time || t.date !== date || !!t.remind !== remind ||
+        (t.remindMins||[]).join(',') !== remindMins.join(',') || (t.repeat||'none') !== repeat;
+      if(changedRemind) resetFired(t);
       t.title = title; t.date = date; t.time = time; t.quadrant = quadrant;
-      t.note = note; t.remind = remind; t.remindBefore = remindBefore;
+      t.note = note; t.remind = remind; t.remindMins = remindMins;
+      t.remindBefore = remindMins.includes(0) ? 0 : remindMins[0];
+      t.repeat = repeat;
     }
   }else{
     state.tasks.push({
       id: uid(), title, date, time, quadrant, note,
-      remind, remindBefore, done:false, notified:false, createdAt: Date.now()
+      remind, remindBefore: remindMins.includes(0) ? 0 : remindMins[0], remindMins,
+      fired: {}, repeat, snoozeAt: 0, done:false, notified:false, createdAt: Date.now()
     });
   }
   save();
@@ -821,10 +932,13 @@ function saveTask(){
   closeOverlays();
   toast('已保存');
   if(remind){
-    if(('Notification' in window) && Notification.permission === 'default'){
+    if(nativeAvailable()){
+      ensureNativeNotify();
+    }else if(('Notification' in window) && Notification.permission === 'default'){
       Notification.requestPermission().then(updateNotifyStatus).catch(()=>{});
     }
   }
+  scheduleNativeSync();
   checkReminders();
 }
 
@@ -833,6 +947,7 @@ function deleteTask(){
   if(!confirm('删除这条事务？')) return;
   state.tasks = state.tasks.filter(x=>x.id !== editingId);
   save(); renderAll(); closeOverlays();
+  scheduleNativeSync();
   toast('已删除');
 }
 
@@ -842,14 +957,18 @@ function updateRemindHint(){
     hint.textContent = '不勾就不提醒。';
     return;
   }
+  if(nativeAvailable()){
+    hint.textContent = '到点由 App 弹系统通知 + 响铃震动，关掉 App 也准时响。可多选提醒点。';
+    return;
+  }
   if(!('Notification' in window)){
     hint.textContent = '这个浏览器不支持系统通知；保存后可点「加入手机日历」，用系统日历提醒。';
   }else if(Notification.permission === 'granted'){
-    hint.textContent = '到点会弹系统通知 + 响铃震动（网页开着或在后台时）。关掉网页也想响，保存后点「📅 加入手机日历」。';
+    hint.textContent = '到点会弹系统通知 + 响铃震动（网页开着或在后台时）。关掉网页也想响，保存后点「📅 加入手机日历」，或装 App。';
   }else if(Notification.permission === 'denied'){
     hint.textContent = '通知被浏览器禁了，去手机设置里允许；或保存后点「加入手机日历」用系统日历提醒。';
   }else{
-    hint.textContent = '保存时会请求通知权限。网页关掉后也想响，保存后点「📅 加入手机日历」。';
+    hint.textContent = '保存时会请求通知权限。网页关掉后也想响，保存后点「📅 加入手机日历」，或装 App。';
   }
 }
 
@@ -881,10 +1000,104 @@ function beep(){
   }catch(e){}
 }
 
+/* ---------- 安卓 APP 本地闹钟桥（window.BabaAlarm，由 APK 注入） ---------- */
+function nativeAvailable(){
+  return !!(window.BabaAlarm && typeof window.BabaAlarm.schedule === 'function');
+}
+function ensureNativeNotify(){
+  if(!nativeAvailable()) return false;
+  try{
+    if(window.BabaAlarm.hasNotificationPermission && !window.BabaAlarm.hasNotificationPermission()){
+      if(window.BabaAlarm.requestNotificationPermission) window.BabaAlarm.requestNotificationPermission();
+    }
+  }catch(e){}
+  return true;
+}
+function hashId(s){
+  let h = 2166136261;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % 2000000000 + 1;
+}
+function repeatOccursOn(t, ds){
+  if(t.date === ds) return true;
+  if(!t.repeat || t.repeat === 'none' || ds < t.date) return false;
+  let d = t.date, n = 0;
+  while(d < ds && n < 2000){ d = nextRepeatDate(d, t.repeat); n++; }
+  return d === ds;
+}
+// 某一天的全部任务（含重复任务的未来场次）
+function expandTasksForDate(ds){
+  return state.tasks.filter(t=>repeatOccursOn(t, ds));
+}
+function briefForDate(ds){
+  const list = expandTasksForDate(ds).filter(x=>!x.done).sort(cmpTasks);
+  const items = list.map(x=>(x.time ? x.time+' ' : '')+x.title);
+  return {
+    count: list.length,
+    items,
+    body: items.length ? items.slice(0,5).join(' / ') + (items.length>5 ? ' 等'+items.length+'件' : '') : '今天没有安排 🎉'
+  };
+}
+let nativeSyncTimer = null;
+function scheduleNativeSync(){
+  if(!nativeAvailable()) return;
+  clearTimeout(nativeSyncTimer);
+  nativeSyncTimer = setTimeout(syncNativeReminders, 400);
+}
+// 把未来提醒全部排进安卓本地闹钟（关掉 App、重启手机也会响；App 打开时自动重排）
+function syncNativeReminders(){
+  if(!nativeAvailable()) return;
+  try{
+    window.BabaAlarm.cancelAll();
+    const now = Date.now();
+    const horizon = now + 31*86400000;
+    let n = 0;
+    const fire = (id, title, body, at)=>{
+      if(at <= now + 1500 || n >= 160) return;
+      window.BabaAlarm.schedule(id, title, body, at);
+      n++;
+    };
+    state.tasks.forEach(t=>{
+      if(t.done || !t.remind || !t.time) return;
+      const body = t.time + ' · ' + QUADS[t.quadrant].name + (t.note ? ' — ' + t.note : '');
+      const dates = (t.repeat && t.repeat !== 'none') ? (function(){
+        const out = [];
+        let d = t.date, guard = 0;
+        const ds0 = todayStr();
+        if(d < ds0){ // 跳到今天附近的场次
+          while(d < ds0 && guard < 2000){ d = nextRepeatDate(d, t.repeat); guard++; }
+        }
+        while(parseDate(d).getTime() <= horizon && out.length < 40){ out.push(d); d = nextRepeatDate(d, t.repeat); }
+        return out;
+      })() : [t.date];
+      dates.forEach(ds=>{
+        const base = new Date(ds+'T'+t.time+':00').getTime();
+        (t.remindMins || [0]).forEach(m=>{
+          fire(hashId('task|' + t.id + '|' + ds + '|' + m), '⏰ ' + t.title, body, base - m*60000);
+        });
+      });
+      if(t.snoozeAt) fire(hashId('snooze|' + t.id), '⏰ ' + t.title, body, t.snoozeAt);
+    });
+    const s = state.settings || {};
+    if(s.dailyBrief){
+      const p = (s.dailyBriefTime || '08:00').split(':').map(Number);
+      for(let i=0;i<7;i++){
+        const d = new Date(now); d.setDate(d.getDate()+i);
+        const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), p[0]||0, p[1]||0, 0).getTime();
+        if(at <= now + 1500) continue;
+        const ds = fmtDate(d);
+        const b = briefForDate(ds);
+        fire(hashId('brief|' + ds), '☀️ 今日清单 · ' + b.count + ' 件', b.body, at);
+      }
+    }
+  }catch(e){}
+}
+
 function notifyStatusText(){
+  if(nativeAvailable()) return 'APP 已内置本地闹钟：关掉 App 也准时响（需允许通知权限）';
   if(!('Notification' in window)) return '当前浏览器不支持系统通知';
   const p = Notification.permission;
-  if(p === 'granted') return '已开启：到点会弹系统通知';
+  if(p === 'granted') return '已开启：到点会弹系统通知（网页开着或在后台时）';
   if(p === 'denied') return '被浏览器禁止了，需去手机设置里放开';
   return '尚未开启';
 }
@@ -893,7 +1106,12 @@ function updateNotifyStatus(){
   if(el) el.textContent = notifyStatusText();
   const btn = $('#btnNotify');
   if(btn){
-    if(!('Notification' in window)){ btn.textContent = '不支持'; }
+    if(nativeAvailable()){
+      let ok = true;
+      try{ ok = window.BabaAlarm.hasNotificationPermission ? !!window.BabaAlarm.hasNotificationPermission() : true; }catch(e){}
+      btn.textContent = ok ? '已开启' : '开启';
+    }
+    else if(!('Notification' in window)){ btn.textContent = '不支持'; }
     else if(Notification.permission === 'granted'){ btn.textContent = '已开启'; }
     else if(Notification.permission === 'denied'){ btn.textContent = '去设置开'; }
     else{ btn.textContent = '开启'; }
@@ -902,6 +1120,7 @@ function updateNotifyStatus(){
 }
 
 async function ensureNotifyPermission(){
+  if(nativeAvailable()) return ensureNativeNotify();
   if(!('Notification' in window)){ toast('这个浏览器不支持系统通知'); return false; }
   if(Notification.permission === 'granted') return true;
   if(Notification.permission === 'denied'){ toast('通知被浏览器禁了，去手机设置里允许'); return false; }
@@ -926,28 +1145,62 @@ async function showSystemNotification(title, opts){
   try{ new Notification(title, opts); return true; }catch(e){ return false; }
 }
 
-function dueAt(t){
-  return new Date(t.date+'T'+(t.time||'00:00')+':00').getTime() - (t.remindBefore||0)*60000;
+function dueAt(t, m){
+  return new Date(t.date+'T'+(t.time||'00:00')+':00').getTime() - (m||0)*60000;
 }
 function checkReminders(){
   const now = Date.now();
   let changed = false;
-  state.tasks.forEach(t=>{
-    if(!t.remind || !t.time || t.done || t.notified) return;
-    const due = dueAt(t);
-    if(due <= now && now - due <= 6*3600*1000){
-      t.notified = true;
-      changed = true;
-      fireReminder(t);
-    }
-  });
+  // APP 内：提醒由安卓本地闹钟发（关掉也响），网页端不重复弹
+  if(!nativeAvailable()){
+    state.tasks.forEach(t=>{
+      if(t.done) return;
+      if(t.remind && t.time){
+        (t.remindMins || [0]).forEach(m=>{
+          const key = String(m);
+          if(!t.fired) t.fired = {};
+          if(t.fired[key]) return;
+          const due = dueAt(t, m);
+          if(due <= now && now - due <= 6*3600*1000){
+            t.fired[key] = true;
+            t.notified = true;
+            changed = true;
+            fireReminder(t, m);
+          }
+        });
+      }
+      if(t.snoozeAt && now >= t.snoozeAt && now - t.snoozeAt <= 6*3600*1000){
+        t.snoozeAt = 0;
+        changed = true;
+        fireReminder(t, -1);
+      }
+    });
+  }
+  if(checkDailyBrief()) changed = true;
   if(changed) save();
 }
-function fireReminder(t){
+function checkDailyBrief(){
+  const s = state.settings;
+  if(!s || !s.dailyBrief || nativeAvailable()) return false;
+  const today = todayStr();
+  if(s.lastBriefDate === today) return false;
+  const now = new Date();
+  const p = (s.dailyBriefTime || '08:00').split(':').map(Number);
+  if(now.getHours()*60 + now.getMinutes() < (p[0]||0)*60 + (p[1]||0)) return false;
+  s.lastBriefDate = today;
+  const b = briefForDate(today);
+  showSystemNotification('☀️ 今日清单 · ' + b.count + ' 件', {
+    body: b.body, tag: 'brief-' + today, icon: './icons/icon-192.png', vibrate: [200,100,200]
+  });
+  beep();
+  toast('☀️ 今日清单：' + b.body, 9000);
+  return true;
+}
+function fireReminder(t, m){
   const body = t.time + ' · ' + QUADS[t.quadrant].name + (t.note ? ' — ' + t.note : '');
   showSystemNotification('⏰ ' + t.title, {
     body: body,
-    tag: 'task-' + t.id,
+    tag: 'task-' + t.id + '-' + m,
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png',
     vibrate: [200,100,200]
@@ -955,7 +1208,25 @@ function fireReminder(t){
   beep();
   try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
   toast('⏰ 提醒：' + t.title + '（' + t.time + '）', 8000);
+  showSnoozeBar(t);
   renderAll();
+}
+function showSnoozeBar(t){
+  const bar = $('#snoozeBar');
+  bar.innerHTML = '<span class="snooze-txt">⏰ ' + esc(t.title) + '</span>'
+    + '<button class="mini-btn" data-act="snooze" data-id="' + esc(t.id) + '">10分钟后再提醒</button>'
+    + '<button class="mini-btn ghost" data-act="snooze-close">知道了</button>';
+  bar.classList.add('show');
+}
+function hideSnoozeBar(){ $('#snoozeBar').classList.remove('show'); }
+function snoozeTask(id){
+  const t = state.tasks.find(x=>x.id===id);
+  if(!t) return;
+  t.snoozeAt = Date.now() + 10*60000;
+  save();
+  scheduleNativeSync();
+  hideSnoozeBar();
+  toast('好，10 分钟后再提醒');
 }
 
 /* ---------- 加入手机日历 (.ics) ---------- */
@@ -973,8 +1244,14 @@ function exportIcs(task){
   const start = new Date(task.date+'T'+(task.time || '09:00')+':00');
   const end = new Date(start.getTime() + 60*60000);
   const before = task.remindBefore != null ? +task.remindBefore : 10;
-  const trigger = before > 0 ? '-PT' + before + 'M' : 'PT0S';
+  const mins = (task.remindMins && task.remindMins.length) ? task.remindMins : [before];
   const qName = QUADS[task.quadrant].name;
+  const alarms = [];
+  mins.forEach(m=>{
+    alarms.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(task.title),
+      'TRIGGER:' + (m > 0 ? '-PT' + m + 'M' : 'PT0S'), 'END:VALARM');
+  });
+  const rrule = task.repeat === 'daily' ? 'FREQ=DAILY' : task.repeat === 'weekly' ? 'FREQ=WEEKLY' : task.repeat === 'monthly' ? 'FREQ=MONTHLY' : null;
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -986,16 +1263,10 @@ function exportIcs(task){
     'DTSTAMP:' + icsUtc(new Date()),
     'DTSTART:' + icsLocal(start),
     'DTEND:' + icsLocal(end),
+    rrule ? 'RRULE:' + rrule : null,
     'SUMMARY:' + icsEsc('【' + qName + '】' + task.title),
-    task.note ? 'DESCRIPTION:' + icsEsc(task.note) : null,
-    'BEGIN:VALARM',
-    'ACTION:DISPLAY',
-    'DESCRIPTION:' + icsEsc(task.title),
-    'TRIGGER:' + trigger,
-    'END:VALARM',
-    'END:VEVENT',
-    'END:VCALENDAR'
-  ].filter(Boolean);
+    task.note ? 'DESCRIPTION:' + icsEsc(task.note) : null
+  ].concat(alarms, ['END:VEVENT', 'END:VCALENDAR']).filter(Boolean);
   const blob = new Blob([lines.join('\r\n')], {type:'text/calendar;charset=utf-8'});
   downloadBlob(blob, '行事历-' + task.date + '-' + task.title.replace(/[\\/:*?"<>|]/g,'_').slice(0,20) + '.ics');
   toast('已生成日历文件，打开它点「添加」即可', 3200);
@@ -1054,6 +1325,7 @@ function bindEvents(){
   // 顶栏设置
   $('#btnSettings').addEventListener('click', ()=>{
     updateNotifyStatus();
+    syncSettingsUI();
     openOverlay('#settingsSheet');
   });
 
@@ -1073,10 +1345,15 @@ function bindEvents(){
 
   // 任务表单项
   $$('#quadPick button').forEach(b=>b.addEventListener('click', ()=>pickQuad(+b.dataset.q)));
+  $$('#remindChips button').forEach(b=>b.addEventListener('click', ()=>toggleRemindChip(+b.dataset.m)));
   $('#fRemind').addEventListener('change', ()=>{
+    renderRemindChips();
     updateRemindHint();
-    if($('#fRemind').checked && ('Notification' in window) && Notification.permission === 'default'){
-      ensureNotifyPermission();
+    if($('#fRemind').checked){
+      if(nativeAvailable()) ensureNativeNotify();
+      else if(('Notification' in window) && Notification.permission === 'default'){
+        ensureNotifyPermission();
+      }
     }
   });
   $('#btnSave').addEventListener('click', saveTask);
@@ -1092,18 +1369,45 @@ function bindEvents(){
 
   // 设置面板
   $('#btnNotify').addEventListener('click', async ()=>{
+    if(nativeAvailable()){
+      ensureNativeNotify();
+      toast('已请求通知权限，请在弹窗里点「允许」');
+      setTimeout(updateNotifyStatus, 800);
+      return;
+    }
     if(!('Notification' in window)){ toast('这个浏览器不支持系统通知'); return; }
     if(Notification.permission === 'denied'){ toast('通知被浏览器禁了，去手机设置里允许'); return; }
     const ok = await ensureNotifyPermission();
     if(ok) toast('通知已开启');
   });
   $('#btnTestNotify').addEventListener('click', async ()=>{
+    if(nativeAvailable()){
+      ensureNativeNotify();
+      try{
+        window.BabaAlarm.schedule(1999999999, '⏰ 测试提醒', 'APP 本地闹钟正常 👍（可以把 App 关掉试试）', Date.now() + 6000);
+        toast('6 秒后会弹一条提醒，可以把 App 关掉试试', 4000);
+      }catch(e){ toast('测试失败：' + (e.message || e)); }
+      return;
+    }
     const ok = await ensureNotifyPermission();
     if(!ok){ toast('先开启通知权限'); return; }
     showSystemNotification('⏰ 测试提醒', {body:'提醒能正常弹出来 👍', icon:'./icons/icon-192.png', tag:'test'});
     beep();
     try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){}
     toast('⏰ 测试提醒', 3000);
+  });
+  $('#setBriefOn').addEventListener('change', ()=>{
+    state.settings.dailyBrief = $('#setBriefOn').checked;
+    save(); scheduleNativeSync();
+    toast(state.settings.dailyBrief ? '已开启每天早报（' + state.settings.dailyBriefTime + '）' : '已关闭每天早报');
+  });
+  $('#setBriefTime').addEventListener('change', ()=>{
+    const v = $('#setBriefTime').value;
+    if(/^\d{2}:\d{2}$/.test(v)){
+      state.settings.dailyBriefTime = v;
+      state.settings.lastBriefDate = '';
+      save(); scheduleNativeSync();
+    }
   });
   $('#btnExport').addEventListener('click', exportBackup);
   $('#btnImport').addEventListener('click', ()=>$('#importFile').click());
@@ -1120,6 +1424,8 @@ function bindEvents(){
       const id = actEl.dataset.id;
       if(actEl.dataset.act === 'toggle'){ toggleDone(id); return; }
       if(actEl.dataset.act === 'move'){ moveTaskToToday(id); return; }
+      if(actEl.dataset.act === 'snooze'){ snoozeTask(id); return; }
+      if(actEl.dataset.act === 'snooze-close'){ hideSnoozeBar(); return; }
     }
     const taskEl = e.target.closest('.task');
     if(taskEl){ openEdit(taskEl.dataset.id); return; }
@@ -1139,9 +1445,18 @@ function bindEvents(){
         viewYear = d.getFullYear(); viewMonth = d.getMonth();
       }
       renderAll();
+      updateNotifyStatus();
       checkReminders();
+      scheduleNativeSync();
     }
   });
+}
+
+function syncSettingsUI(){
+  const s = state.settings || defaultSettings();
+  if($('#setBriefOn')) $('#setBriefOn').checked = !!s.dailyBrief;
+  if($('#setBriefTime')) $('#setBriefTime').value = s.dailyBriefTime || '08:00';
+  if($('#testRemindHint')) $('#testRemindHint').textContent = nativeAvailable() ? '6 秒后弹一条，可关掉 App 试试' : '看看手机会不会弹出来';
 }
 
 /* ---------- 启动 ---------- */
@@ -1155,7 +1470,9 @@ function bindEvents(){
   bindEvents();
   renderAll();
   updateNotifyStatus();
+  syncSettingsUI();
   checkReminders();
+  scheduleNativeSync();
   setInterval(checkReminders, 15000);
 
   if('serviceWorker' in navigator){
